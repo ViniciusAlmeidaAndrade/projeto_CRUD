@@ -1,134 +1,104 @@
-# CRUD de Projetos - LTD  
+# CRUD de Projetos - LTD
 
-Esse projeto é um CRUD para projetos feito em **FastAPI**.  
-A aplicação permite que o usuário adicione projetos, liste todos os que estão no banco de dados, edite projetos existentes e remova-os.  
+API REST em FastAPI, com frontend estático, para cadastrar e gerenciar projetos. O acesso às rotas é protegido por autenticação JWT.
 
----
-## Autenticação
+**Stack:** Python, FastAPI, SQLAlchemy, PostgreSQL, Alembic, JWT, HTML/CSS/JavaScript
 
-O sistema utiliza autenticação via JWT. Para acessar as rotas protegidas do CRUD de projetos, é necessário realizar login.
+## Funcionalidades
 
-Para testes, um usuário padrão já pode ser usado:
+- Login com JWT; todas as rotas do CRUD exigem autenticação
+- Criar, listar, visualizar, editar e excluir projetos
+- Redirecionamento para o login quando o token expira ou é inválido
+- Migrations versionadas com Alembic
+- Documentação interativa da API (Swagger UI)
 
-- Email: admin@exemplo.com
-- Senha: admin
+## Estrutura
 
-O token gerado no login deve ser salvo no localStorage pelo frontend, permitindo o acesso às páginas protegidas.
+```
+projeto_CRUD/
+├── alembic/            # migrations
+├── backend/            # API FastAPI
+├── frontend/           # páginas estáticas (login, listagem, detalhes, formulário)
+├── .env.example        # modelo das variáveis de ambiente
+├── alembic.ini
+├── requirements.txt
+└── LICENSE
+```
 
----
+## Como rodar
 
-## Como Rodar o Projeto
+**Pré-requisitos:** Python 3.10+, PostgreSQL e Git.
 
-Siga os passos abaixo para iniciar o backend e o frontend em sua máquina local.
-
----
-
-### 1. Pré-requisitos
-
-* **Python 3.10+**
-* **PostgreSQL**
-* **Git**
-* **Virtualenv**
-
----
-
-### 2. Configuração do Backend
-
-1. **Clonar o repositório**
+1. Clone o repositório e entre na pasta:
    ```bash
-   git clone https://github.com/seu-usuario/seu-projeto.git
-   cd seu-projeto/backend
+   git clone https://github.com/ViniciusAlmeidaAndrade/projeto_CRUD.git
+   cd projeto_CRUD
    ```
 
-2. **Criar e ativar o ambiente virtual**
+2. Crie e ative o ambiente virtual:
    ```bash
    python -m venv venv
+   source venv/bin/activate      # Windows: venv\Scripts\activate
    ```
-   - Ativar no macOS/Linux:
-     ```bash
-     source venv/bin/activate
-     ```
-   - Ativar no Windows:
-     ```bash
-     venv\Scripts\activate
-     ```
 
-3. **Instalar as dependências**
+3. Instale as dependências:
    ```bash
-   pip install fastapi uvicorn "uvicorn[standard]" "sqlalchemy[asyncio]" "psycopg2-binary" "python-multipart" alembic
+   pip install -r requirements.txt
    ```
 
-4. **Verificar/ajustar a string de conexão com o banco**  
-   O formato deve ser parecido com:
-   ```env
-   postgresql+psycopg2://usuario:senha@localhost/projetos_db
-   ```
-
-5. **Executar o servidor FastAPI**
-   ```bash
-   uvicorn main:app --reload
-   ```
-
----
-
-### 3. Banco de Dados
-
-1. **Instale o PostgreSQL** se ainda não tiver download aqui (https://www.postgresql.org/download/).
-
-2. **Crie o banco de dados**:
+4. Crie o banco no PostgreSQL:
    ```sql
    CREATE DATABASE projetos_db;
    ```
 
-3. **Configure a string de conexão** no código ou em um arquivo `.env`:
-   ```env
-   DATABASE_URL=postgresql+psycopg2://postgres:senha@localhost/projetos_db
+5. Configure as variáveis de ambiente:
+   ```bash
+   cp .env.example .env          # Windows: copy .env.example .env
    ```
-   > Obs.: Altere `postgres` e `senha` para os dados do seu PostgreSQL local.
+   Edite o `.env` com os dados do seu PostgreSQL. Exemplo de conexão:
+   ```
+   DATABASE_URL=postgresql+psycopg2://USUARIO:SENHA@localhost/projetos_db
+   ```
 
-4. **Execute as migrations** para criar as tabelas automaticamente:
+6. Aplique as migrations (na raiz do projeto):
    ```bash
    alembic upgrade head
    ```
 
----
+7. Inicie a API:
+   ```bash
+   cd backend
+   uvicorn main:app --reload
+   ```
 
-### 4. Execução do Frontend
+A documentação interativa fica em http://127.0.0.1:8000/docs
 
-O frontend é composto por arquivos estáticos. Para acessá-lo:
+## Frontend
 
-1. Navegue até a pasta `frontend`.
-2. Abra o arquivo `index.html` em seu navegador.
+O frontend são arquivos estáticos. Com a API rodando, abra `frontend/login.html` no navegador.
 
----
+| Página | Função |
+|---|---|
+| `login.html` | Autenticação (o token fica no `localStorage`) |
+| `index.html` | Lista de projetos e exclusão |
+| `detalhes.html` | Detalhes de um projeto |
+| `form.html` | Criar e editar projetos |
 
-### 5. Testando a API
+## Autenticação
 
-Após rodar o backend, acesse no navegador:
-```
-http://127.0.0.1:8000/docs
-```
-Lá você encontrará a documentação interativa da API (Swagger UI), onde é possível testar os endpoints de **criar, listar, editar e remover projetos**.
+O login gera um token JWT, que o frontend envia nas requisições às rotas protegidas.
 
----
+Usuário de teste para **desenvolvimento local** (não use em produção):
 
-### 6. Login no Frontend
+- E-mail: `admin@exemplo.com`
+- Senha: `admin`
 
-Para acessar as funcionalidades do CRUD via frontend, siga os passos:
+## Limitações e próximos passos
 
-1. Abra `login.html`.
-2. Insira o email e senha do usuário.
-3. Ao logar, um token será armazenado no localStorage.
-4. Com o token válido, você poderá:
-   - Listar projetos (`index.html`)
-   - Visualizar detalhes (`detalhes.html`)
-   - Criar/editar projetos (`form.html`)
-   - Excluir projetos diretamente da tabela
+- O token fica no `localStorage`, o que o deixa exposto a ataques XSS. É uma simplificação deste projeto de estudo.
+- Ainda não há testes automatizados, CI nem deploy.
+- Próximos passos: testes com pytest, CI com GitHub Actions, deploy com demo pública e criação do usuário inicial por script, sem credencial no README.
 
-## 📌 Observações
+## Licença
 
-- O backend só funcionará se o PostgreSQL estiver rodando e o banco tiver sido criado.  
-- Certifique-se de ativar o ambiente virtual sempre que for iniciar o backend.  
-- As migrations já estão configuradas no projeto, então basta rodar `alembic upgrade head` para criar/atualizar as tabelas.
-- Se o token expirar ou for inválido, o usuário será redirecionado para a página de login.
-- Todas as rotas do CRUD requerem autenticação, então é necessário logar antes de acessar qualquer funcionalidade.
+MIT
