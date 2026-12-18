@@ -6,9 +6,10 @@ API REST em FastAPI, com frontend estático, para cadastrar e gerenciar projetos
 
 ## Funcionalidades
 
-- Login com JWT; todas as rotas do CRUD exigem autenticação
+- Login com JWT; as rotas de projetos (`/projects`) exigem token
 - Criar, listar, visualizar, editar e excluir projetos
 - Redirecionamento para o login quando o token expira ou é inválido
+- Senhas armazenadas com hash (bcrypt)
 - Migrations versionadas com Alembic
 - Documentação interativa da API (Swagger UI)
 
@@ -58,7 +59,7 @@ projeto_CRUD/
    Preencha o `.env`:
    ```
    SECRET_KEY=<chave-aleatória>
-   ALGORITHM=<algoritmo-do-JWT>
+   ALGORITHM=HS256
    ACCESS_TOKEN_EXPIRE_MINUTES=30
    ```
    Para gerar uma `SECRET_KEY`:
@@ -66,20 +67,22 @@ projeto_CRUD/
    python -c "import secrets; print(secrets.token_hex(32))"
    ```
 
-6. Configure a conexão do Alembic. No `alembic.ini`, ajuste a linha abaixo com o seu usuário e a sua senha do PostgreSQL (**não faça commit** desse ajuste):
+6. Configure a conexão com o banco. A URL ainda está escrita diretamente nos arquivos, então ajuste as três com o seu usuário e a sua senha do PostgreSQL (**não faça commit** desses ajustes):
+   - `alembic.ini` (linha `sqlalchemy.url`)
+   - `backend/database.py`
+   - `backend/models.py`
+
+   Formato:
    ```
-   sqlalchemy.url = postgresql://USUARIO:SENHA@localhost/projeto_crud_db
+   postgresql://USUARIO:SENHA@localhost/projeto_crud_db
    ```
-   Aplique as migrations, na raiz do projeto:
+
+7. Aplique as migrations, na raiz do projeto:
    ```bash
    alembic upgrade head
    ```
 
-7. [Se o app tiver string de conexão própria, informe aqui: "Ajuste também a conexão em `backend/NOME_DO_ARQUIVO.py` com os mesmos dados."]
-
-8. Crie o seu usuário (veja a seção **Criando o primeiro usuário**).
-
-9. Inicie a API:
+8. Inicie a API:
    ```bash
    cd backend
    uvicorn main:app --reload
@@ -89,19 +92,19 @@ A documentação interativa fica em http://127.0.0.1:8000/docs
 
 ## Criando o primeiro usuário
 
-O projeto não traz usuário padrão: o primeiro é inserido manualmente no banco, com a senha em hash (bcrypt).
+O projeto não traz usuário padrão. Crie o seu pela API:
 
-1. Gere o hash da senha que você escolher (com o ambiente virtual ativo):
-   ```bash
-   python -c "from passlib.context import CryptContext; print(CryptContext(schemes=['bcrypt']).hash('SUA_SENHA'))"
+1. Com a API rodando, abra http://127.0.0.1:8000/docs
+2. Localize a rota `criar_conta` (o caminho exato aparece no Swagger) e envie um corpo como:
+   ```json
+   {
+     "name": "Seu Nome",
+     "email": "seu-email@exemplo.com",
+     "password": "SUA_SENHA",
+     "active": true,
+     "admin": true
+   }
    ```
-
-2. Insira o usuário no PostgreSQL (por exemplo, no pgAdmin ou no `psql`), com o hash gerado:
-   ```sql
-   INSERT INTO users (name, email, password, active, admin)
-   VALUES ('Seu Nome', 'seu-email@exemplo.com', 'HASH_GERADO', true, true);
-   ```
-
 3. Faça login no frontend com esse e-mail e a senha escolhida.
 
 ## Frontend
@@ -121,10 +124,11 @@ O login gera um token JWT, que o frontend envia nas requisições às rotas prot
 
 ## Limitações e próximos passos
 
+- A rota de criação de conta é pública e aceita o campo `admin`. Em produção, a criação de contas administrativas deveria exigir autorização.
 - O token fica no `localStorage`, o que o deixa exposto a ataques XSS. É uma simplificação deste projeto de estudo.
-- A URL do banco ainda é configurada em arquivos de código, e não pelo `.env`.
-- Ainda não há rota ou script para criar usuários, testes automatizados, CI nem deploy.
-- Próximos passos: ler a conexão com o banco do `.env`, script de criação do primeiro usuário, testes com pytest, CI com GitHub Actions e deploy com demo pública.
+- A URL de conexão com o banco ainda está escrita no código, e não em uma variável de ambiente.
+- Ainda não há testes automatizados, CI nem deploy.
+- Próximos passos: restringir a criação de contas, centralizar a configuração no `.env`, testes com pytest, CI com GitHub Actions e deploy com demo pública.
 
 ## Licença
 
