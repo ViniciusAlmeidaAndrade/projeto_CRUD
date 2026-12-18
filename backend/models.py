@@ -2,7 +2,7 @@ from sqlalchemy import create_engine, Column, String, Integer, Text, DateTime, B
 from sqlalchemy.orm import declarative_base
 import datetime
 
-db = create_engine("postgresql://postgres:V1n1c1us@localhost/projeto_crud_db")
+db = create_engine("postgresql://USUARIO:SENHA@localhost/projeto_crud_db")
 
 Base = declarative_base()
 
